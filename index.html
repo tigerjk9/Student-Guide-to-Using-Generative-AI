@@ -772,9 +772,18 @@ const EN_STR = {
    상태 & 다국어/테마/글자크기
 ============================================================ */
 const SHARE_URL = "https://tigerjk9.github.io/Student-Guide-to-Using-Generative-AI/";
-let lang  = localStorage.getItem('genai_lang')  || 'ko';
-let fontIdx = Math.min(2, Math.max(0, parseInt(localStorage.getItem('genai_font') || '0')));
+/* 저장소: 막힌 환경(사생활 모드·차단)·손상값에서도 멈추지 않도록 감싼다 */
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function lsObj(k){
+  try { const v = JSON.parse(lsGet(k) || '{}'); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+  catch(e){ return {}; }
+}
+let lang  = lsGet('genai_lang') === 'en' ? 'en' : 'ko';
 const FONT_SIZES = ['100%','112.5%','125%'];
+let fontIdx = parseInt(lsGet('genai_font'), 10);
+if(!(fontIdx >= 0 && fontIdx < FONT_SIZES.length)) fontIdx = 0;
 
 function D(name){ return (lang === 'en' ? EN_DATA : KO_DATA)[name]; }
 function tr(key){ return T[lang][key]; }
@@ -794,7 +803,7 @@ function applyStatic(){
 ============================================================ */
 const NBC = { pink:'#FF6B9D', purple:'#B388FF', teal:'#4ECDC4', yellow:'#FFD93D', lime:'#B8E986', orange:'#FF8C42' };
 function nbColor(c){ return NBC[c] || '#E5E7EB'; }
-function escapeHtml(s){ return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg){
   const t = document.getElementById('toast');
   t.textContent = msg; t.style.opacity = 1;
@@ -918,8 +927,14 @@ function renderStaticSections(){
 
 /* ---- 자가진단 퀴즈 ---- */
 const SURVEY_KEY = 'genai_survey';
-let surveyState = JSON.parse(localStorage.getItem(SURVEY_KEY) || '{}');
-let ans = surveyState.ans || {};
+let ans = (function(raw){             /* 문항 번호 0~19, 값 1~4만 받아들인다 */
+  const o = {};
+  if(raw && typeof raw === 'object') for(const k in raw){
+    const i = +k, v = +raw[k];
+    if(Number.isInteger(i) && i >= 0 && i < 20 && [1,2,3,4].includes(v)) o[i] = v;
+  }
+  return o;
+})(lsObj(SURVEY_KEY).ans);
 function renderSurvey(){
   const SCALE = D('SCALE'), Q = D('SURVEY_Q');
   $('surveyList').innerHTML = Q.map((q,i) => `
@@ -938,7 +953,7 @@ function renderSurvey(){
 }
 function totalScore(){ return Object.values(ans).reduce((a,b)=>a+(+b),0); }
 function ansCount(){ return Object.keys(ans).length; }
-function saveSurvey(){ localStorage.setItem(SURVEY_KEY, JSON.stringify({ ans })); }
+function saveSurvey(){ lsSet(SURVEY_KEY, JSON.stringify({ ans })); }
 function updateSurveyMeta(){ $('ansCount').textContent = ansCount(); $('liveScore').textContent = totalScore(); saveSurvey(); }
 function bandFor(score){ return D('BANDS').find(b => score>=b.min && score<=b.max); }
 function renderResult(){
@@ -987,10 +1002,17 @@ function shareResult(score){
 
 /* ---- 나의 약속 ---- */
 const PLEDGE_KEY = 'genai_pledge';
-let pledgeState = JSON.parse(localStorage.getItem(PLEDGE_KEY) || '{}');
-pledgeState.checks = pledgeState.checks || {};
-pledgeState.time = pledgeState.time || '';
-function savePledge(){ localStorage.setItem(PLEDGE_KEY, JSON.stringify(pledgeState)); }
+let pledgeState = lsObj(PLEDGE_KEY);
+if(!pledgeState.checks || typeof pledgeState.checks !== 'object' || Array.isArray(pledgeState.checks)) pledgeState.checks = {};
+if(typeof pledgeState.time !== 'string') pledgeState.time = '';
+function savePledge(){ lsSet(PLEDGE_KEY, JSON.stringify(pledgeState)); }
+function updatePledgeProgress(){
+  const n = D('PLEDGE').length;
+  const done = Object.values(pledgeState.checks).filter(Boolean).length;
+  const pct = Math.round(done / n * 100);
+  $('pledgeBar').style.width = pct + '%';
+  $('pledgePct').textContent = pct + '% (' + done + '/' + n + ')';
+}
 function renderPledge(){
   const P = D('PLEDGE');
   $('pledgeList').innerHTML = P.map((t,i) => `
@@ -1069,11 +1091,11 @@ function renderAll(){
 }
 $('langBtn').addEventListener('click', () => {
   lang = (lang === 'ko') ? 'en' : 'ko';
-  localStorage.setItem('genai_lang', lang);
+  lsSet('genai_lang', lang);
   renderAll();
 });
-$('fontUp').addEventListener('click', () => { fontIdx = Math.min(2, fontIdx+1); localStorage.setItem('genai_font', fontIdx); applyFont(); });
-$('fontDown').addEventListener('click', () => { fontIdx = Math.max(0, fontIdx-1); localStorage.setItem('genai_font', fontIdx); applyFont(); });
+$('fontUp').addEventListener('click', () => { fontIdx = Math.min(2, fontIdx+1); lsSet('genai_font', fontIdx); applyFont(); });
+$('fontDown').addEventListener('click', () => { fontIdx = Math.max(0, fontIdx-1); lsSet('genai_font', fontIdx); applyFont(); });
 
 /* ---- 탭 전환 ---- */
 const TABS = ['home','understand','smart','right','check','action','pledge'];
