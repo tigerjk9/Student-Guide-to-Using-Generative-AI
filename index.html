@@ -77,6 +77,8 @@
   .skip-link{ position:absolute; left:8px; top:-60px; z-index:60; background:#000; color:#fff; font-weight:800;
     padding:8px 14px; border:2px solid #FFD93D; border-radius:8px; transition:top .15s; }
   .skip-link:focus{ top:8px; }
+  .q-flash{ outline:4px solid #E03131; outline-offset:3px; }   /* 미응답 문항 잠깐 강조 */
+  [tabindex="-1"]:focus:not(:focus-visible){ outline:none; }
 </style>
 </head>
 <body class="text-black min-h-screen">
@@ -156,8 +158,8 @@
       <h3 class="font-black text-black mb-2 flex items-center gap-2"><span aria-hidden="true">🆘</span> <span data-i18n="hero.sosTitle">마음이 힘들 땐, 기계 말고 사람에게</span></h3>
       <p class="text-sm font-semibold text-black/80" data-i18n="hero.sosBody">생성형 인공지능은 위로하는 말을 할 수 있지만 실제로 나를 도와줄 수는 없어요. 힘들 땐 꼭 사람에게 이야기하세요.</p>
       <div class="mt-3 flex flex-wrap gap-2">
-        <span class="bg-white border-2 border-black rounded-md px-3 py-1.5 text-sm font-black" data-i18n="hero.sos109">☎ 109 자살예방 상담전화</span>
-        <span class="bg-white border-2 border-black rounded-md px-3 py-1.5 text-sm font-black" data-i18n="hero.sos1388">☎ 1388 청소년 상담전화</span>
+        <a href="tel:109" class="bg-white border-2 border-black rounded-md px-3 py-1.5 text-sm font-black" data-i18n="hero.sos109">☎ 109 자살예방 상담전화</a>
+        <a href="tel:1388" class="bg-white border-2 border-black rounded-md px-3 py-1.5 text-sm font-black" data-i18n="hero.sos1388">☎ 1388 청소년 상담전화</a>
       </div>
     </div>
   </section>
@@ -280,8 +282,8 @@
       <div class="space-y-3" id="stopList"></div>
       <div class="mt-5 bg-[#FFD93D] border-2 border-black rounded-md p-3.5 flex flex-wrap items-center gap-2">
         <span class="font-black text-sm" data-i18n="action.stopHelpLabel">즉시 도움 받을 수 있는 곳 :</span>
-        <span class="bg-white border-2 border-black rounded-md px-3 py-1 text-sm font-black" data-i18n="action.help109">☎ 109 자살예방 상담전화</span>
-        <span class="bg-white border-2 border-black rounded-md px-3 py-1 text-sm font-black" data-i18n="action.help1388">☎ 1388 청소년 상담전화</span>
+        <a href="tel:109" class="bg-white border-2 border-black rounded-md px-3 py-1 text-sm font-black" data-i18n="action.help109">☎ 109 자살예방 상담전화</a>
+        <a href="tel:1388" class="bg-white border-2 border-black rounded-md px-3 py-1 text-sm font-black" data-i18n="action.help1388">☎ 1388 청소년 상담전화</a>
       </div>
     </div>
 
@@ -695,6 +697,7 @@ const T = {
     help109:"☎ 109 자살예방 상담전화", help1388:"☎ 1388 청소년 상담전화",
     saveResult:"📋 결과 복사", shareResult:"📤 공유", resultCopyText:(s,t,b)=>`[생성형 인공지능 사용 습관 자가진단]\n점수: ${s}/80점 — ${t}\n${b}\n(참고용 결과입니다)`,
     timePh:"예: 하루 30분",
+    confirmRetry:"지금까지 고른 답을 모두 지우고 처음부터 다시 할까요?", confirmPledgeReset:"약속 체크와 사용시간을 모두 지울까요?",
   },
   en: {
     copiedToast:"Prompt copied ✓", copyFail:"Copy failed. Please press and hold to copy.",
@@ -705,6 +708,7 @@ const T = {
     help109:"☎ 109 Suicide Prevention Helpline (Korea)", help1388:"☎ 1388 Youth Counseling Helpline (Korea)",
     saveResult:"📋 Copy result", shareResult:"📤 Share", resultCopyText:(s,t,b)=>`[Generative AI Usage-Habit Self-Check]\nScore: ${s}/80 — ${t}\n${b}\n(This result is for reference only.)`,
     timePh:"e.g. 30 min a day",
+    confirmRetry:"Clear all your answers and start over?", confirmPledgeReset:"Clear all your pledge checks and your daily limit?",
   }
 };
 
@@ -944,7 +948,7 @@ function renderSurvey(){
         ${SCALE.map(s => `
           <label class="cursor-pointer">
             <input type="radio" name="sq${i}" value="${s.v}" class="sr-only peer" ${ans[i]===s.v?'checked':''} aria-label="${i+1}. ${s.l} (${s.v})">
-            <span class="block text-center text-xs sm:text-sm font-bold py-2.5 rounded-md border-2 border-black peer-checked:bg-[#FF6B9D] peer-checked:shadow-[3px_3px_0_#000] peer-checked:font-black transition">
+            <span class="block text-center text-xs sm:text-sm font-bold py-2.5 rounded-md border-2 border-black peer-checked:bg-[#FF6B9D] peer-checked:shadow-[3px_3px_0_#000] peer-checked:font-black peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-[#1d4ed8] peer-focus-visible:outline-offset-2 transition">
               ${s.l}<br><span class="text-[11px] font-black">(${s.v})</span>
             </span>
           </label>`).join('')}
@@ -978,8 +982,8 @@ function renderResult(){
         <p class="font-black text-black text-lg mb-2">${b.title}</p>
         <p class="text-sm font-semibold text-black/80 leading-relaxed">${b.body}</p>
         ${b.help ? `<div class="mt-3 flex flex-wrap justify-center gap-2">
-          <span class="bg-[#FFD93D] border-2 border-black rounded-md px-3 py-1.5 text-sm font-black">${tr('help109')}</span>
-          <span class="bg-[#FFD93D] border-2 border-black rounded-md px-3 py-1.5 text-sm font-black">${tr('help1388')}</span>
+          <a href="tel:109" class="bg-[#FFD93D] border-2 border-black rounded-md px-3 py-1.5 text-sm font-black">${tr('help109')}</a>
+          <a href="tel:1388" class="bg-[#FFD93D] border-2 border-black rounded-md px-3 py-1.5 text-sm font-black">${tr('help1388')}</a>
         </div>` : ''}
       </div>
       <div class="mt-4 flex flex-wrap justify-center gap-2">
@@ -991,7 +995,8 @@ function renderResult(){
 }
 function resultSummary(score){
   const b = bandFor(score);
-  return tr('resultCopyText')(score, b.title, b.body);
+  const text = tr('resultCopyText')(score, b.title, b.body);
+  return b.help ? text + '\n' + tr('help109') + '\n' + tr('help1388') : text;   /* 상담 권장 밴드면 상담전화도 함께 */
 }
 function copyResult(score){ navigator.clipboard.writeText(resultSummary(score)).then(()=>toast(tr('copiedGeneric'))).catch(()=>toast(tr('copyFail'))); }
 function shareResult(score){
@@ -1027,10 +1032,7 @@ function renderPledge(){
           class="flex-1 max-w-[200px] text-sm font-bold border-2 border-black rounded-md px-2.5 py-1.5 bg-[#FFFBEB] focus:outline-none focus:bg-white">
       </div>` : ''}
     </li>`).join('');
-  const done = Object.values(pledgeState.checks).filter(Boolean).length;
-  const pct = Math.round(done / P.length * 100);
-  $('pledgeBar').style.width = pct + '%';
-  $('pledgePct').textContent = pct + '% (' + done + '/' + P.length + ')';
+  updatePledgeProgress();
   const ti = $('useTime');
   if(ti) ti.addEventListener('input', e => { pledgeState.time = e.target.value; savePledge(); });
 }
@@ -1054,22 +1056,42 @@ $('surveyList').addEventListener('change', e => {
   }
 });
 $('resetSurvey').addEventListener('click', () => {
-  ans = {}; localStorage.removeItem(SURVEY_KEY);
+  if(ansCount() && !confirm(tr('confirmRetry'))) return;
+  ans = {}; lsDel(SURVEY_KEY);
   renderSurvey(); updateSurveyMeta(); renderResult();
   window.scrollTo({top:0, behavior:'smooth'});
 });
-$('scrollResult').addEventListener('click', () => $('resultBox').scrollIntoView({ behavior:'smooth', block:'center' }));
+$('scrollResult').addEventListener('click', () => {
+  const n = D('SURVEY_Q').length;
+  let first = -1;
+  for(let i = 0; i < n; i++) if(!(i in ans)){ first = i; break; }
+  if(first < 0){ $('resultBox').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+  /* 미응답이 있으면 첫 미응답 문항으로 이동·포커스하고 잠깐 강조 */
+  const radio = document.querySelector(`#surveyList input[name="sq${first}"]`);
+  const card = radio.closest('.nb');
+  card.scrollIntoView({ behavior:'smooth', block:'center' });
+  radio.focus({ preventScroll:true });
+  card.classList.add('q-flash');
+  clearTimeout(card._flash); card._flash = setTimeout(() => card.classList.remove('q-flash'), 1800);
+  toast(tr('surveyLeftTitle')(n - ansCount()));
+});
 
-/* 약속 이벤트 */
+/* 약속 이벤트: 목록을 다시 그리지 않고 해당 항목·진행률만 갱신 (포커스 유지) */
 $('pledgeList').addEventListener('change', e => {
   if(e.target.type === 'checkbox'){
-    pledgeState.checks[e.target.dataset.i] = e.target.checked;
-    savePledge(); renderPledge();
+    const on = e.target.checked;
+    pledgeState.checks[e.target.dataset.i] = on;
+    savePledge();
+    const label = e.target.nextElementSibling;
+    label.classList.toggle('line-through', on); label.classList.toggle('text-black/40', on);
+    updatePledgeProgress();
   }
 });
 $('resetPledge').addEventListener('click', () => {
+  const dirty = Object.values(pledgeState.checks).some(Boolean) || pledgeState.time;
+  if(dirty && !confirm(tr('confirmPledgeReset'))) return;
   pledgeState = { checks:{}, time:'' };
-  localStorage.removeItem(PLEDGE_KEY); renderPledge();
+  lsDel(PLEDGE_KEY); renderPledge();
 });
 
 /* 공유 */
