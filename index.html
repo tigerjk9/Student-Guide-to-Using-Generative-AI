@@ -38,8 +38,9 @@
 </script>
 <style>
   :root { color-scheme: only light; }           /* 모바일 브라우저 자동 다크모드 차단 → PC와 색상 동기화 */
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }   /* 고정된 상단 메뉴에 포커스·이동 대상이 가리지 않게 */
   html, body { overflow-x: hidden; }            /* 가로 넘침 방지 (모바일 안전망) */
+  @supports (overflow-x: clip) { html, body { overflow-x: clip; } }   /* hidden은 스크롤 상자를 만들어 상단 메뉴 sticky가 풀림 → clip으로 */
   body {
     -webkit-font-smoothing: antialiased;
     background-color:#FFFBEB;
@@ -54,7 +55,7 @@
   .nb-press { transition: transform .08s ease, box-shadow .08s ease; }
   .nb-press:hover  { transform: translate(2px,2px); box-shadow:3px 3px 0 #000; }
   .nb-press:active { transform: translate(5px,5px); box-shadow:0 0 0 #000; }
-  .tab-btn { border:2px solid #000; background:#fff; transition:.08s; }
+  .tab-btn { border:2px solid #000; background:#fff; transition:.08s; white-space:nowrap; }
   .tab-btn.active { background:#FFD93D; box-shadow:3px 3px 0 #000; }
   .mtab { border:2px solid #000; background:#fff; }
   .mtab.active { background:#FFD93D; }
@@ -79,6 +80,46 @@
   .skip-link:focus{ top:8px; }
   .q-flash{ outline:4px solid #E03131; outline-offset:3px; }   /* 미응답 문항 잠깐 강조 */
   [tabindex="-1"]:focus:not(:focus-visible){ outline:none; }
+  /* 글꼴: Tailwind 설정이 늦게 붙거나 막혀도 Pretendard가 먼저 잡히도록 직접 지정 */
+  body, button, input, textarea, pre {
+    font-family: 'Pretendard', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  }
+  pre.prompt-body { font-family: inherit; letter-spacing: normal; }   /* 예시 프롬프트: 고정폭 글꼴 대신 본문 글꼴 */
+  .ctl[aria-disabled="true"] { color:rgba(0,0,0,.4); cursor:not-allowed; }
+  @media (max-width:639px){ html[lang="en"] [data-i18n="hero.headerTitle"]{ font-size:13px; } }   /* 좁은 화면: 영어 제목이 두 줄에 들어가게 */
+  .ctl[aria-disabled="true"]:hover { transform:none; box-shadow:none; }
+  .print-only { display:none; }
+
+  /* ===== 인쇄: 지금 보고 있는 탭만, 흑백에서도 읽히게 (약속문은 활동지 형태) ===== */
+  @media print {
+    @page { margin: 14mm; }
+    html { font-size: 100% !important; }
+    body { background: #fff !important; }
+    header, .skip-link, #toast, #shareBox, .no-print, .acc-arrow { display: none !important; }
+    .print-only { display: block !important; }
+    main { padding: 0 !important; max-width: none !important; }
+    .panel.hidden { display: none !important; }
+    .fade-in { animation: none !important; opacity: 1 !important; transform: none !important; }
+    .nb, .nb-lg, .nb-sm, .nb-press { box-shadow: none !important; }
+    [class*="rotate-"] { transform: none !important; }
+    *, *::before, *::after { background-color: #fff !important; background-image: none !important; color: #000 !important;
+      -webkit-print-color-adjust: economy; print-color-adjust: economy; }
+    .stop-badge { border: 3px solid #000; }
+    details, .nb, .nb-lg, .nb-sm, li { break-inside: avoid; }
+    footer { padding: 8px 0 0 !important; margin: 0 !important; }
+    footer > div:last-child { border: 1px solid #000 !important; padding: 8px !important; }
+    footer p { margin: 0 !important; font-size: 10px !important; font-weight: 600 !important; }
+    footer p.text-lg { font-size: 12px !important; }
+    /* 약속문 활동지 */
+    #pledgeList { gap: 0; }
+    #pledgeList > li { padding: 7px 0; border-bottom: 1px dashed #000; margin: 0 !important; }
+    #pledgeList input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; border: 2px solid #000; border-radius: 3px; position: relative; }
+    #pledgeList input[type="checkbox"]:checked::after { content: "✓"; position: absolute; inset: -4px 0 0 2px; font-size: 16px; font-weight: 900; }
+    #pledgeList .pledge-text { text-decoration: none !important; }
+    #useTime { border: 0 !important; border-bottom: 2px solid #000 !important; border-radius: 0 !important; max-width: 220px; }
+    #useTime::placeholder { color: transparent; }
+    .pledge-progress { display: none !important; }
+  }
 </style>
 </head>
 <body class="text-black min-h-screen">
@@ -87,47 +128,47 @@
 
 <!-- ============ 헤더 / 네비게이션 ============ -->
 <header class="sticky top-0 z-40 bg-[#FFD93D] border-b-[3px] border-black">
-  <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-11 h-11 rounded-lg bg-[#B388FF] border-[3px] border-black grid place-items-center text-xl shrink-0" aria-hidden="true">🤖</div>
+  <div class="max-w-6xl mx-auto px-[12px] sm:px-4 py-[8px] sm:py-3 flex items-center justify-between gap-[8px]">
+    <div class="flex items-center gap-[8px] sm:gap-2.5 min-w-0">
+      <div class="w-[36px] h-[36px] sm:w-11 sm:h-11 rounded-lg bg-[#B388FF] border-[3px] border-black grid place-items-center text-base sm:text-xl shrink-0" aria-hidden="true">🤖</div>
       <div class="min-w-0">
-        <p class="font-black text-black leading-tight truncate" data-i18n="hero.headerTitle">생성형 인공지능 활용 안내서</p>
-        <p class="text-[11px] font-extrabold text-black/70 leading-tight truncate" data-i18n="hero.headerSub">학생용 · 똑똑하게 · 올바르게 · 안전하게</p>
+        <p class="font-black text-black text-[15px] sm:text-base leading-tight max-sm:line-clamp-2 sm:truncate" data-i18n="hero.headerTitle">생성형 인공지능 활용 안내서</p>
+        <p class="hidden sm:block text-[11px] font-extrabold text-black/70 leading-tight truncate" data-i18n="hero.headerSub">학생용 · 똑똑하게 · 올바르게 · 안전하게</p>
       </div>
     </div>
-    <nav id="tabnav" class="hidden xl:flex items-center gap-1.5 text-sm font-extrabold text-black" aria-label="섹션">
-      <button data-tab="home" class="tab-btn active px-3 py-1.5 rounded-md" data-i18n="nav.home">홈</button>
-      <button data-tab="understand" class="tab-btn px-3 py-1.5 rounded-md" data-i18n="nav.understand">이해하기</button>
-      <button data-tab="smart" class="tab-btn px-3 py-1.5 rounded-md" data-i18n="nav.smart">똑똑하게</button>
-      <button data-tab="right" class="tab-btn px-3 py-1.5 rounded-md" data-i18n="nav.right">올바르게</button>
-      <button data-tab="check" class="tab-btn px-3 py-1.5 rounded-md" data-i18n="nav.check">자가진단</button>
-      <button data-tab="action" class="tab-btn px-3 py-1.5 rounded-md" data-i18n="nav.action">문제 대응</button>
-      <button data-tab="pledge" class="tab-btn px-3 py-1.5 rounded-md" data-i18n="nav.pledge">나의 약속</button>
+    <nav id="tabnav" class="hidden xl:flex items-center gap-1 text-sm font-extrabold text-black" aria-label="섹션" data-i18n-aria="nav">
+      <button data-tab="home" class="tab-btn active px-2.5 py-1.5 rounded-md" aria-current="page" data-i18n="nav.home">홈</button>
+      <button data-tab="understand" class="tab-btn px-2.5 py-1.5 rounded-md" data-i18n="nav.understand">이해하기</button>
+      <button data-tab="smart" class="tab-btn px-2.5 py-1.5 rounded-md" data-i18n="nav.smart">똑똑하게</button>
+      <button data-tab="right" class="tab-btn px-2.5 py-1.5 rounded-md" data-i18n="nav.right">올바르게</button>
+      <button data-tab="check" class="tab-btn px-2.5 py-1.5 rounded-md" data-i18n="nav.check">자가진단</button>
+      <button data-tab="action" class="tab-btn px-2.5 py-1.5 rounded-md" data-i18n="nav.action">문제 대응</button>
+      <button data-tab="pledge" class="tab-btn px-2.5 py-1.5 rounded-md" data-i18n="nav.pledge">나의 약속</button>
     </nav>
-    <div id="ctlCluster" class="flex items-center gap-1.5 shrink-0">
-      <button id="langBtn" class="ctl h-9 px-2.5 rounded-md font-black text-xs text-black nb-press" aria-label="Switch to English">EN</button>
-      <div class="flex items-center" role="group" aria-label="글자 크기">
-        <button id="fontDown" class="ctl h-9 w-10 rounded-l-md font-black text-black nb-press whitespace-nowrap leading-none" aria-label="글자 작게">가－</button>
-        <button id="fontUp" class="ctl h-9 w-10 rounded-r-md font-black text-black nb-press border-l-0 whitespace-nowrap leading-none" aria-label="글자 크게">가＋</button>
+    <div id="ctlCluster" class="flex items-center gap-[6px] shrink-0">
+      <button id="langBtn" class="ctl h-[44px] min-w-[44px] px-2 rounded-md font-black text-[13px] text-black nb-press whitespace-nowrap" aria-label="EN, Switch to English">EN</button>
+      <div class="flex items-center" role="group" aria-label="글자 크기" data-i18n-aria="fontGroup">
+        <button id="fontDown" class="ctl h-[44px] w-[44px] rounded-l-md font-black text-[15px] text-black nb-press whitespace-nowrap leading-none" aria-label="가－ 글자 작게">가－</button>
+        <button id="fontUp" class="ctl h-[44px] w-[44px] rounded-r-md font-black text-[15px] text-black nb-press border-l-0 whitespace-nowrap leading-none" aria-label="가＋ 글자 크게">가＋</button>
       </div>
-      <button id="menuBtn" aria-label="메뉴 열기" aria-expanded="false" class="xl:hidden ctl h-9 w-9 grid place-items-center rounded-md text-lg nb-press">☰</button>
+      <button id="menuBtn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mobileMenu" class="xl:hidden ctl h-[44px] w-[44px] grid place-items-center rounded-md text-xl leading-none nb-press"><span id="menuIco" aria-hidden="true">☰</span></button>
     </div>
   </div>
-  <div id="mobileMenu" class="xl:hidden hidden border-t-[3px] border-black bg-[#FFD93D] px-4 py-3 grid grid-cols-3 gap-2 text-sm font-extrabold text-black">
-    <button data-tab="home" class="mtab active px-2 py-2 rounded-md" data-i18n="nav.home">홈</button>
-    <button data-tab="understand" class="mtab px-2 py-2 rounded-md" data-i18n="nav.understand">이해하기</button>
-    <button data-tab="smart" class="mtab px-2 py-2 rounded-md" data-i18n="nav.smart">똑똑하게</button>
-    <button data-tab="right" class="mtab px-2 py-2 rounded-md" data-i18n="nav.right">올바르게</button>
-    <button data-tab="check" class="mtab px-2 py-2 rounded-md" data-i18n="nav.check">자가진단</button>
-    <button data-tab="action" class="mtab px-2 py-2 rounded-md" data-i18n="nav.action">문제 대응</button>
-    <button data-tab="pledge" class="mtab px-2 py-2 rounded-md col-span-3" data-i18n="nav.pledge">나의 약속</button>
-  </div>
+  <nav id="mobileMenu" class="xl:hidden hidden border-t-[3px] border-black bg-[#FFD93D] px-3 sm:px-4 py-3 grid grid-cols-3 gap-2 text-sm font-extrabold text-black" aria-label="섹션" data-i18n-aria="nav">
+    <button data-tab="home" class="mtab active px-2 py-2 min-h-[44px] rounded-md" aria-current="page" data-i18n="nav.home">홈</button>
+    <button data-tab="understand" class="mtab px-2 py-2 min-h-[44px] rounded-md" data-i18n="nav.understand">이해하기</button>
+    <button data-tab="smart" class="mtab px-2 py-2 min-h-[44px] rounded-md" data-i18n="nav.smart">똑똑하게</button>
+    <button data-tab="right" class="mtab px-2 py-2 min-h-[44px] rounded-md" data-i18n="nav.right">올바르게</button>
+    <button data-tab="check" class="mtab px-2 py-2 min-h-[44px] rounded-md" data-i18n="nav.check">자가진단</button>
+    <button data-tab="action" class="mtab px-2 py-2 min-h-[44px] rounded-md" data-i18n="nav.action">문제 대응</button>
+    <button data-tab="pledge" class="mtab px-2 py-2 min-h-[44px] rounded-md col-span-3" data-i18n="nav.pledge">나의 약속</button>
+  </nav>
 </header>
 
 <main id="main" class="max-w-6xl mx-auto px-4 py-8">
 
   <!-- ============ 1. 홈 ============ -->
-  <section data-panel="home" class="panel" aria-label="홈">
+  <section data-panel="home" class="panel" aria-label="홈" data-i18n-aria="nav.home">
     <div class="text-center max-w-3xl mx-auto mb-10">
       <span class="inline-block px-4 py-1.5 rounded-md bg-[#4ECDC4] border-[3px] border-black text-black text-xs font-black mb-5 -rotate-1" data-i18n="hero.badge">학생용 디지털 시민성 안내서</span>
       <h1 class="text-3xl sm:text-4xl md:text-5xl font-black text-black leading-[1.15]" data-i18n="hero.h1">
@@ -148,7 +189,7 @@
 
     <div class="bg-white nb rounded-lg p-6 sm:p-8">
       <h2 class="text-center font-black text-black text-xl mb-1" data-i18n="hero.flowTitle">이 안내서로 배우는 것</h2>
-      <p class="text-center text-sm font-bold text-black/50 mb-6" data-i18n="hero.flowSub">이해부터 약속까지 6단계</p>
+      <p class="text-center text-sm font-bold text-black/70 mb-6" data-i18n="hero.flowSub">이해부터 약속까지 6단계</p>
       <div class="grid grid-cols-2 md:grid-cols-6 gap-4" id="flowGrid"></div>
     </div>
 
@@ -158,14 +199,14 @@
       <h3 class="font-black text-black mb-2 flex items-center gap-2"><span aria-hidden="true">🆘</span> <span data-i18n="hero.sosTitle">마음이 힘들 땐, 기계 말고 사람에게</span></h3>
       <p class="text-sm font-semibold text-black/80" data-i18n="hero.sosBody">생성형 인공지능은 위로하는 말을 할 수 있지만 실제로 나를 도와줄 수는 없어요. 힘들 땐 꼭 사람에게 이야기하세요.</p>
       <div class="mt-3 flex flex-wrap gap-2">
-        <a href="tel:109" class="bg-white border-2 border-black rounded-md px-3 py-1.5 text-sm font-black" data-i18n="hero.sos109">☎ 109 자살예방 상담전화</a>
-        <a href="tel:1388" class="bg-white border-2 border-black rounded-md px-3 py-1.5 text-sm font-black" data-i18n="hero.sos1388">☎ 1388 청소년 상담전화</a>
+        <a href="tel:109" class="bg-white border-2 border-black rounded-md px-3 py-1.5 min-h-[44px] inline-flex items-center text-sm font-black" data-i18n="hero.sos109">☎ 109 자살예방 상담전화</a>
+        <a href="tel:1388" class="bg-white border-2 border-black rounded-md px-3 py-1.5 min-h-[44px] inline-flex items-center text-sm font-black" data-i18n="hero.sos1388">☎ 1388 청소년 상담전화</a>
       </div>
     </div>
   </section>
 
   <!-- ============ 2. 이해하기 ============ -->
-  <section data-panel="understand" class="panel hidden" aria-label="이해하기">
+  <section data-panel="understand" class="panel hidden" aria-label="이해하기" data-i18n-aria="nav.understand">
     <div class="mb-6">
       <h2 class="text-2xl sm:text-3xl font-black text-black inline-block bg-[#B388FF] border-[3px] border-black px-3 py-1 -rotate-1" data-i18n="understand.h">생성형 인공지능 이해하기</h2>
       <p class="text-black/70 mt-3 font-semibold" data-i18n="understand.sub">함께 공존하는 시대 · 무엇이고, 무엇을 못 하는가</p>
@@ -187,13 +228,13 @@
 
     <div class="grid sm:grid-cols-3 gap-4 mb-8" id="aboutGrid"></div>
 
-    <h3 class="font-black text-black mb-3 flex items-center gap-2 text-lg" data-i18n="understand.limitsH">⚠️ 생성형 인공지능의 5가지 한계 <span class="text-xs font-bold text-black/50">(눌러서 펼쳐 보기)</span></h3>
+    <h3 class="font-black text-black mb-3 flex items-center gap-2 text-lg" data-i18n="understand.limitsH">⚠️ 생성형 인공지능의 5가지 한계 <span class="text-xs font-bold text-black/70">(눌러서 펼쳐 보기)</span></h3>
     <div class="space-y-3" id="limitsAcc"></div>
     <p class="mt-5 text-sm font-black text-black bg-[#FFD93D] border-2 border-black rounded-md px-4 py-3" data-i18n="understand.outro">똑똑한 생성형 인공지능보다 더 중요한 건 <b>비판적으로 판단하는 여러분</b>입니다! “대답이 진짜 맞을까?” 한 번 더 의심해 봐요.</p>
   </section>
 
   <!-- ============ 3. 똑똑하게 ============ -->
-  <section data-panel="smart" class="panel hidden" aria-label="똑똑하게">
+  <section data-panel="smart" class="panel hidden" aria-label="똑똑하게" data-i18n-aria="nav.smart">
     <div class="mb-6">
       <h2 class="text-2xl sm:text-3xl font-black text-black inline-block bg-[#4ECDC4] border-[3px] border-black px-3 py-1 -rotate-1" data-i18n="smart.h">똑똑하게 사용해요!</h2>
       <p class="text-black/70 mt-3 font-semibold" data-i18n="smart.sub">좋은 질문(프롬프트)이 좋은 답을 만들어요 · 복사해서 바로 써보세요</p>
@@ -206,7 +247,7 @@
       <div class="grid sm:grid-cols-2 gap-2.5 text-sm font-semibold" id="prompt4Grid"></div>
     </div>
 
-    <h3 class="font-black text-black mb-3 flex items-center gap-2 text-lg" data-i18n="smart.examplesH">📋 바로 쓰는 예시 프롬프트 <span class="text-xs font-bold text-black/50">(복사 버튼을 누르세요)</span></h3>
+    <h3 class="font-black text-black mb-3 flex items-center gap-2 text-lg" data-i18n="smart.examplesH">📋 바로 쓰는 예시 프롬프트 <span class="text-xs font-bold text-black/70">(복사 버튼을 누르세요)</span></h3>
     <div class="space-y-4 mb-8" id="promptList"></div>
 
     <h3 class="font-black text-black mb-3 flex items-center gap-2 text-lg" data-i18n="smart.counselH">💬 마음을 나누는 친구처럼 — 상담에 쓰기</h3>
@@ -215,7 +256,7 @@
   </section>
 
   <!-- ============ 4. 올바르게 ============ -->
-  <section data-panel="right" class="panel hidden" aria-label="올바르게">
+  <section data-panel="right" class="panel hidden" aria-label="올바르게" data-i18n-aria="nav.right">
     <div class="mb-6">
       <h2 class="text-2xl sm:text-3xl font-black text-black inline-block bg-[#FF8C42] border-[3px] border-black px-3 py-1 -rotate-1" data-i18n="right.h">올바르게 사용해요!</h2>
       <p class="text-black/70 mt-3 font-semibold" data-i18n="right.sub">올바른 사용 vs 잘못된 사용 · 꼭 알아야 할 위험</p>
@@ -224,7 +265,7 @@
     <h3 class="font-black text-black mb-3 flex items-center gap-2 text-lg" data-i18n="right.compareH">⚖️ 올바른 사용 vs 잘못된 사용</h3>
     <div class="grid sm:grid-cols-2 gap-5 mb-8" id="compareGrid"></div>
 
-    <h3 class="font-black text-black mb-3 flex items-center gap-2 text-lg" data-i18n="right.dangersH">🚨 꼭 기억할 5가지 치명적 위험 <span class="text-xs font-bold text-black/50">(눌러서 펼쳐 보기)</span></h3>
+    <h3 class="font-black text-black mb-3 flex items-center gap-2 text-lg" data-i18n="right.dangersH">🚨 꼭 기억할 5가지 치명적 위험 <span class="text-xs font-bold text-black/70">(눌러서 펼쳐 보기)</span></h3>
     <div class="space-y-3 mb-8" id="dangersAcc"></div>
 
     <h3 class="font-black text-black mb-3 flex items-center gap-2 text-lg" data-i18n="right.sosH">🧠 내 뇌가 보내는 SOS — 의존 위험 신호</h3>
@@ -245,17 +286,17 @@
   </section>
 
   <!-- ============ 5. 자가진단 ============ -->
-  <section data-panel="check" class="panel hidden" aria-label="자가진단">
+  <section data-panel="check" class="panel hidden" aria-label="자가진단" data-i18n-aria="nav.check">
     <div class="mb-6">
       <h2 class="text-2xl sm:text-3xl font-black text-black inline-block bg-[#FF6B9D] border-[3px] border-black px-3 py-1 -rotate-1" data-i18n="check.h">나의 사용 습관 자가진단</h2>
       <p class="text-black/70 mt-3 font-semibold" data-i18n="check.sub">20문항에 솔직하게 답해 보세요 · 결과는 자동 저장돼요</p>
     </div>
 
     <div class="bg-white nb rounded-lg p-4 sm:p-5 mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div class="text-sm font-black text-black"><span data-i18n="check.progressWord">진행</span> <span id="ansCount">0</span>/20 · <span data-i18n="check.totalWord">현재 합계</span> <span id="liveScore" class="text-[#FF6B9D]">0</span><span data-i18n="check.pts">점</span> <span class="font-bold text-black/50" data-i18n="check.range">(20~80점)</span></div>
+      <div class="text-sm font-black text-black"><span data-i18n="check.progressWord">진행</span> <span id="ansCount">0</span>/20 · <span data-i18n="check.totalWord">현재 합계</span> <span id="liveScore" class="inline-block min-w-[1.75rem] text-center px-1.5 rounded bg-[#FF6B9D] border-2 border-black text-black">0</span><span data-i18n="check.pts">점</span> <span class="font-bold text-black/70" data-i18n="check.range">(20~80점)</span></div>
       <div class="flex gap-2">
-        <button id="scrollResult" class="px-3 py-2 rounded-md bg-[#FFD93D] border-[3px] border-black text-black text-sm font-black nb-press" data-i18n="check.viewResult">결과 보기 ↓</button>
-        <button id="resetSurvey" class="px-3 py-2 rounded-md bg-white border-[3px] border-black text-black text-sm font-black nb-press" data-i18n="check.retry">다시하기</button>
+        <button id="scrollResult" class="px-3 py-2 min-h-[44px] rounded-md bg-[#FFD93D] border-[3px] border-black text-black text-sm font-black nb-press" data-i18n="check.viewResult">결과 보기 ↓</button>
+        <button id="resetSurvey" class="px-3 py-2 min-h-[44px] rounded-md bg-white border-[3px] border-black text-black text-sm font-black nb-press" data-i18n="check.retry">다시하기</button>
       </div>
     </div>
 
@@ -263,11 +304,12 @@
 
     <div class="space-y-3" id="surveyList"></div>
 
-    <div id="resultBox" class="mt-6"></div>
+    <div id="resultBox" class="mt-6" tabindex="-1" role="region" aria-label="자가진단 결과" data-i18n-aria="result"></div>
+    <p id="surveyLive" class="sr-only" role="status" aria-live="polite"></p>
   </section>
 
   <!-- ============ 6. 문제 대응 ============ -->
-  <section data-panel="action" class="panel hidden" aria-label="문제 대응">
+  <section data-panel="action" class="panel hidden" aria-label="문제 대응" data-i18n-aria="nav.action">
     <div class="mb-6">
       <h2 class="text-2xl sm:text-3xl font-black text-black inline-block bg-[#FF6B9D] border-[3px] border-black px-3 py-1 -rotate-1" data-i18n="action.h">문제가 생겼다면 이렇게!</h2>
       <p class="text-black/70 mt-3 font-semibold" data-i18n="action.sub">위험 발언 · 지나친 의존 · 환각(그럴듯한 거짓말) 대처법</p>
@@ -276,14 +318,14 @@
     <div class="bg-white nb-lg rounded-lg p-5 sm:p-7 mb-6">
       <div class="flex flex-wrap items-center gap-2 mb-1">
         <span class="px-2.5 py-1 rounded-md bg-[#FF6B9D] border-2 border-black text-black text-xs font-black -rotate-1" data-i18n="action.stopBadge">위험 발언</span>
-        <h3 class="font-black text-lg text-black" data-i18n="action.stopH">생성형 인공지능 <span class="text-[#E03131]">STOP</span>을 실천해요</h3>
+        <h3 class="font-black text-lg text-black" data-i18n="action.stopH">생성형 인공지능 <span class="text-[#C92A2A]">STOP</span>을 실천해요</h3>
       </div>
       <p class="text-sm font-semibold text-black/70 mb-5" data-i18n="action.stopBody">AI가 위험한 행동을 부추기거나 이상한 말을 하면, <b>대화를 계속하지 않는 것</b>이 가장 중요해요.</p>
       <div class="space-y-3" id="stopList"></div>
       <div class="mt-5 bg-[#FFD93D] border-2 border-black rounded-md p-3.5 flex flex-wrap items-center gap-2">
         <span class="font-black text-sm" data-i18n="action.stopHelpLabel">즉시 도움 받을 수 있는 곳 :</span>
-        <a href="tel:109" class="bg-white border-2 border-black rounded-md px-3 py-1 text-sm font-black" data-i18n="action.help109">☎ 109 자살예방 상담전화</a>
-        <a href="tel:1388" class="bg-white border-2 border-black rounded-md px-3 py-1 text-sm font-black" data-i18n="action.help1388">☎ 1388 청소년 상담전화</a>
+        <a href="tel:109" class="bg-white border-2 border-black rounded-md px-3 py-1 min-h-[44px] inline-flex items-center text-sm font-black" data-i18n="action.help109">☎ 109 자살예방 상담전화</a>
+        <a href="tel:1388" class="bg-white border-2 border-black rounded-md px-3 py-1 min-h-[44px] inline-flex items-center text-sm font-black" data-i18n="action.help1388">☎ 1388 청소년 상담전화</a>
       </div>
     </div>
 
@@ -300,18 +342,24 @@
   </section>
 
   <!-- ============ 7. 나의 약속 ============ -->
-  <section data-panel="pledge" class="panel hidden" aria-label="나의 약속">
+  <section data-panel="pledge" class="panel hidden" aria-label="나의 약속" data-i18n-aria="nav.pledge">
     <div class="mb-6">
       <h2 class="text-2xl sm:text-3xl font-black text-black inline-block bg-[#B8E986] border-[3px] border-black px-3 py-1 -rotate-1" data-i18n="pledge.h">생성형 인공지능 사용 약속문</h2>
       <p class="text-black/70 mt-3 font-semibold" data-i18n="pledge.sub">나만의 기준과 약속을 정해요 · 체크 상태는 자동 저장돼요</p>
     </div>
 
     <div class="bg-white nb rounded-lg p-5 sm:p-7">
-      <div class="flex items-center justify-between mb-4">
-        <p class="font-black text-black text-lg" data-i18n="pledge.intro">나는…</p>
-        <button id="resetPledge" class="text-xs font-black text-black bg-[#FF6B9D] border-2 border-black rounded-md px-2.5 py-1.5 nb-press" data-i18n="check.reset">초기화</button>
+      <div class="print-only mb-4 text-sm font-bold">
+        <span data-i18n="pledge.printName">이름</span> ______________________ &nbsp;&nbsp; <span data-i18n="pledge.printDate">날짜</span> ______________
       </div>
-      <div class="mb-5"><div class="h-4 bg-white border-2 border-black rounded-md overflow-hidden"><div id="pledgeBar" class="h-full bg-[#B8E986] transition-all" style="width:0%"></div></div><p id="pledgePct" class="text-right text-xs font-black mt-1">0%</p></div>
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <p class="font-black text-black text-lg" data-i18n="pledge.intro">나는…</p>
+        <div class="flex items-center gap-2 no-print">
+          <button id="printPledge" class="min-h-[44px] text-sm font-black text-black bg-white border-2 border-black rounded-md px-3 nb-press" data-i18n="pledge.print">🖨 인쇄</button>
+          <button id="resetPledge" class="min-h-[44px] min-w-[44px] text-sm font-black text-black bg-[#FF6B9D] border-2 border-black rounded-md px-3 nb-press" data-i18n="check.reset">초기화</button>
+        </div>
+      </div>
+      <div class="mb-5 pledge-progress"><div class="h-4 bg-white border-2 border-black rounded-md overflow-hidden"><div id="pledgeBar" class="h-full bg-[#B8E986] transition-all" style="width:0%"></div></div><p id="pledgePct" class="text-right text-xs font-black mt-1">0%</p></div>
       <ul class="space-y-3" id="pledgeList"></ul>
     </div>
 
@@ -324,16 +372,17 @@
 
 <footer class="max-w-6xl mx-auto px-4 py-10 mt-4 text-center">
   <!-- 공유 -->
-  <div class="bg-white nb rounded-lg p-6 mb-6">
+  <div id="shareBox" class="bg-white nb rounded-lg p-6 mb-6">
     <h3 class="font-black text-black mb-3 flex items-center justify-center gap-2"><span aria-hidden="true">🔗</span> <span data-i18n="share.title">이 자료 공유하기</span></h3>
     <div class="flex flex-col sm:flex-row items-center justify-center gap-5">
-      <div class="w-32 h-32 bg-white border-[3px] border-black rounded-lg p-2 nb-sm shrink-0" id="qrBox" role="img" aria-label="페이지 QR 코드"></div>
+      <div class="w-32 h-32 bg-white border-[3px] border-black rounded-lg p-2 nb-sm shrink-0" id="qrBox" role="img" aria-label="페이지 QR 코드" data-i18n-aria="qr"></div>
       <div class="text-center sm:text-left">
         <p class="text-sm font-semibold text-black/70 mb-2" data-i18n="share.desc">QR을 스캔하거나 링크를 복사해 친구·학급과 나눠요. 원본 안내서(PDF)도 내려받을 수 있어요.</p>
         <div class="flex flex-wrap justify-center sm:justify-start gap-2">
-          <button id="copyLink" class="px-3.5 py-2 rounded-md bg-[#4ECDC4] border-[3px] border-black text-black text-sm font-black nb-press" data-i18n="share.copyLink">🔗 링크 복사</button>
-          <a href="%EC%83%9D%EC%84%B1%ED%98%95%2B%EC%9D%B8%EA%B3%B5%EC%A7%80%EB%8A%A5%2B%ED%99%9C%EC%9A%A9%2B%EC%95%88%EB%82%B4%EC%84%9C%28%ED%95%99%EC%83%9D%EC%9A%A9%29_%EC%9D%B8%EC%87%84%EC%9A%A9.pdf" download="생성형 인공지능 활용 안내서(학생용)_인쇄용.pdf" class="px-3.5 py-2 rounded-md bg-[#FFD93D] border-[3px] border-black text-black text-sm font-black nb-press inline-flex items-center" data-i18n="share.download">📄 원본 PDF 내려받기</a>
+          <button id="copyLink" class="px-3.5 py-2 min-h-[44px] rounded-md bg-[#4ECDC4] border-[3px] border-black text-black text-sm font-black nb-press" data-i18n="share.copyLink">🔗 링크 복사</button>
+          <a href="%EC%83%9D%EC%84%B1%ED%98%95%2B%EC%9D%B8%EA%B3%B5%EC%A7%80%EB%8A%A5%2B%ED%99%9C%EC%9A%A9%2B%EC%95%88%EB%82%B4%EC%84%9C%28%ED%95%99%EC%83%9D%EC%9A%A9%29_%EC%9D%B8%EC%87%84%EC%9A%A9.pdf" download="생성형 인공지능 활용 안내서(학생용)_인쇄용.pdf" class="px-3.5 py-2 min-h-[44px] rounded-md bg-[#FFD93D] border-[3px] border-black text-black text-sm font-black nb-press inline-flex items-center" data-i18n="share.download">📄 원본 PDF 내려받기</a>
         </div>
+        <input id="shareUrl" type="text" readonly aria-label="페이지 주소" data-i18n-aria="shareUrl" class="hidden mt-2 w-full max-w-[340px] text-xs font-bold border-2 border-black rounded-md px-2.5 py-2 bg-[#FFFBEB]">
       </div>
     </div>
   </div>
@@ -698,6 +747,9 @@ const T = {
     saveResult:"📋 결과 복사", shareResult:"📤 공유", resultCopyText:(s,t,b)=>`[생성형 인공지능 사용 습관 자가진단]\n점수: ${s}/80점 — ${t}\n${b}\n(참고용 결과입니다)`,
     timePh:"예: 하루 30분",
     confirmRetry:"지금까지 고른 답을 모두 지우고 처음부터 다시 할까요?", confirmPledgeReset:"약속 체크와 사용시간을 모두 지울까요?",
+    copyManual:"자동 복사가 안 돼요. 선택된 글을 길게 눌러(또는 Ctrl+C) 복사해 주세요.", linkManual:"자동 복사가 안 돼요. 아래 주소를 길게 눌러 복사해 주세요.",
+    resultLive:(s,t)=>`자가진단 결과: ${s}점, ${t}`, fontMax:"가장 큰 글자예요", fontMin:"가장 작은 글자예요",
+    docTitle:"생성형 인공지능 활용 안내서 — 학생용 지도자료",
   },
   en: {
     copiedToast:"Prompt copied ✓", copyFail:"Copy failed. Please press and hold to copy.",
@@ -709,6 +761,9 @@ const T = {
     saveResult:"📋 Copy result", shareResult:"📤 Share", resultCopyText:(s,t,b)=>`[Generative AI Usage-Habit Self-Check]\nScore: ${s}/80 — ${t}\n${b}\n(This result is for reference only.)`,
     timePh:"e.g. 30 min a day",
     confirmRetry:"Clear all your answers and start over?", confirmPledgeReset:"Clear all your pledge checks and your daily limit?",
+    copyManual:"Automatic copy isn't available. The text is selected — press and hold (or Ctrl+C) to copy it.", linkManual:"Automatic copy isn't available. Press and hold the address below to copy it.",
+    resultLive:(s,t)=>`Self-check result: ${s} pts, ${t}`, fontMax:"This is the largest text size", fontMin:"This is the smallest text size",
+    docTitle:"Guide to Using Generative AI — For Students",
   }
 };
 
@@ -734,18 +789,18 @@ const EN_STR = {
   "understand.whatH":"🤔 What is generative AI?",
   "understand.whatBody":`It's technology that <b>responds in a conversation</b> to your questions or requests, and newly creates text, images, video, code, and more. Based on what it has learned, it produces <b>‘the most likely answer.’</b>`,
   "understand.whatTip":`💡 Remember this! Generative AI is <b>not a machine that tells you the right answer</b> — it's a <b>tool</b> that builds plausible-sounding answers by probability. So don't take its answers at face value — think and check for yourself.`,
-  "understand.limitsH":`⚠️ The 5 limits of generative AI <span class="text-xs font-bold text-black/50">(tap to expand)</span>`,
+  "understand.limitsH":`⚠️ The 5 limits of generative AI <span class="text-xs font-bold text-black/70">(tap to expand)</span>`,
   "understand.outro":`More important than smart AI is <b>you, thinking critically</b>! Stop and ask one more time: “Is this answer really true?”`,
   "smart.h":"Use It Smartly!","smart.sub":"A good question (prompt) makes a good answer · copy and try it right away",
   "smart.promptH":"🪄 What is a prompt?",
   "smart.promptBody":`Just like a wizard has to say <b>exactly</b> “Bring a delicious chocolate cake right before my eyes!” for the magic to work, a prompt is <b>the words that tell generative AI exactly what to do</b>.`,
   "smart.prompt4H":"The 4 parts of a good prompt",
-  "smart.examplesH":`📋 Ready-to-use example prompts <span class="text-xs font-bold text-black/50">(press the copy button)</span>`,
+  "smart.examplesH":`📋 Ready-to-use example prompts <span class="text-xs font-bold text-black/70">(press the copy button)</span>`,
   "smart.counselH":"💬 Like a friend who listens — using AI to talk things out",
   "smart.counselIntro":`Generative AI's suggestions are <b>just for reference</b>. Treat your own thoughts and feelings as most important, and in the end, solve problems through <b>connecting with people</b>.`,
   "right.h":"Use It Rightly!","right.sub":"Right use vs. wrong use · the dangers you must know",
   "right.compareH":"⚖️ Right use vs. wrong use",
-  "right.dangersH":`🚨 5 critical dangers to remember <span class="text-xs font-bold text-black/50">(tap to expand)</span>`,
+  "right.dangersH":`🚨 5 critical dangers to remember <span class="text-xs font-bold text-black/70">(tap to expand)</span>`,
   "right.sosH":"🧠 SOS signals from my brain — warning signs of dependence",
   "right.sos1Title":"Warning sign ①","right.sos1Body":`The moment you close the chat window, a sudden <b>“cold emptiness”</b> sets in? Your brain is starving from nutritionless “fake conversation.”`,
   "right.sos2Title":"Warning sign ②","right.sos2Body":`Do real conversations with friends feel like a chore, and you only want the <b>“yes-man” AI</b> that flatters you? That's a sign your social skills are falling asleep.`,
@@ -758,18 +813,26 @@ const EN_STR = {
   "check.viewResult":"See Result ↓","check.retry":"Start Over","check.reset":"Reset",
   "check.disclaimer":`※ This checklist is a <b>reference</b> for checking and reflecting on yourself. Use it as a guide, not a diagnosis, and if you need an accurate assessment, talk to a professional. (Each item: Never 1 · Sometimes 2 · Often 3 · Very often 4)`,
   "action.h":"When a Problem Comes Up, Do This!","action.sub":"Handling dangerous talk · over-reliance · hallucinations (plausible lies)",
-  "action.stopBadge":"Dangerous talk","action.stopH":`Practice generative AI <span class="text-[#E03131]">STOP</span>`,
+  "action.stopBadge":"Dangerous talk","action.stopH":`Practice generative AI <span class="text-[#C92A2A]">STOP</span>`,
   "action.stopBody":`If the AI eggs on dangerous behavior or says something strange, <b>not continuing the conversation</b> is the most important thing.`,
   "action.stopHelpLabel":"Where to get help right away:","action.help109":"☎ 109 Suicide Prevention Helpline (Korea)","action.help1388":"☎ 1388 Youth Counseling Helpline (Korea)",
   "action.depH":"⏱️ When you keep wanting to chat (over-reliance)","action.halluH":"🔍 Checking if it's a plausible lie (hallucination)",
   "pledge.h":"My Generative AI Pledge","pledge.sub":"Set your own standards and promises · your checkmarks are saved automatically",
-  "pledge.intro":"I will…",
+  "pledge.intro":"I will…","pledge.print":"🖨 Print","pledge.printName":"Name","pledge.printDate":"Date",
   "pledge.outro":`<b class="font-black">✨ Remember:</b> Don't blindly trust generative AI's answers — <b>the final decision-maker is always YOU</b>. Building the power to think for yourself matters most.`,
   "share.title":"Share this resource","share.desc":"Scan the QR or copy the link to share it with friends and your class. You can also download the original guide (PDF).",
   "share.copyLink":"🔗 Copy link","share.download":"📄 Download original PDF",
   "footer.title":"Guide to Using Generative AI · For Students","footer.sub":"Using it smartly · rightly · safely",
   "footer.credit1":`Original <b class="text-[#FFD93D]">Guide to Using Generative AI (For Students)</b> · Chungcheongnam-do Office of Education (2026)`,
   "footer.credit2":`Web guide produced &amp; edited by <b class="text-[#FFD93D]">Kim Jingwan (Dot Connector)</b>`,
+};
+
+/* 화면에 안 보이는 접근성 이름(aria-label) — 언어 전환 때 같이 바꾼다. nav.* 키는 메뉴 글자를 그대로 쓴다. */
+const ARIA = {
+  ko: { nav:"섹션", fontGroup:"글자 크기", fontDown:"가－ 글자 작게", fontUp:"가＋ 글자 크게", lang:"EN, Switch to English",
+        menuOpen:"메뉴 열기", menuClose:"메뉴 닫기", result:"자가진단 결과", qr:"페이지 QR 코드", shareUrl:"페이지 주소", toast:"복사되었습니다 ✓" },
+  en: { nav:"Sections", fontGroup:"Text size", fontDown:"가－ Smaller text", fontUp:"가＋ Larger text", lang:"한, 한국어로 전환",
+        menuOpen:"Open menu", menuClose:"Close menu", result:"Self-check result", qr:"QR code for this page", shareUrl:"Page address", toast:"Copied ✓" },
 };
 
 /* ============================================================
@@ -808,10 +871,34 @@ function applyStatic(){
 const NBC = { pink:'#FF6B9D', purple:'#B388FF', teal:'#4ECDC4', yellow:'#FFD93D', lime:'#B8E986', orange:'#FF8C42' };
 function nbColor(c){ return NBC[c] || '#E5E7EB'; }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function toast(msg){
+function toast(msg, ms){
   const t = document.getElementById('toast');
   t.textContent = msg; t.style.opacity = 1;
-  clearTimeout(toast._t); toast._t = setTimeout(()=> t.style.opacity = 0, 1600);
+  clearTimeout(toast._t); toast._t = setTimeout(()=> t.style.opacity = 0, ms || 1600);
+}
+/* 복사: Clipboard API → 없거나 거부되면 execCommand 대체 → 그래도 안 되면 실패(호출한 쪽이 직접 복사 안내) */
+function legacyCopy(text){
+  const ta = document.createElement('textarea'), prev = document.activeElement;
+  ta.value = text; ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch(e){}
+  ta.remove();
+  if(prev && prev.focus) prev.focus({ preventScroll:true });
+  return ok;
+}
+function copyText(text){
+  return new Promise((resolve, reject) => {
+    const fallback = () => legacyCopy(text) ? resolve() : reject(new Error('copy failed'));
+    try {
+      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(resolve, fallback);
+      else fallback();
+    } catch(e){ fallback(); }
+  });
+}
+function selectContents(el){
+  try { const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch(e){}
 }
 function $(id){ return document.getElementById(id); }
 
@@ -853,7 +940,7 @@ function renderStaticSections(){
     <details class="bg-white nb rounded-lg overflow-hidden">
       <summary class="flex items-center gap-3 p-4">
         <span class="w-10 h-10 shrink-0 rounded-md bg-[#B388FF] border-[3px] border-black grid place-items-center font-black text-black">${i+1}</span>
-        <span class="flex-1 min-w-0"><span class="font-black text-black">${l.name}</span> <span class="text-xs font-bold text-black/55">“${l.nick}”</span></span>
+        <span class="flex-1 min-w-0"><span class="font-black text-black">${l.name}</span> <span class="text-xs font-bold text-black/70">“${l.nick}”</span></span>
         <span class="acc-arrow text-black transition" aria-hidden="true">▾</span>
       </summary>
       <p class="px-4 pb-4 pl-[68px] text-sm text-black/80 font-semibold leading-relaxed">${l.desc}</p>
@@ -867,9 +954,9 @@ function renderStaticSections(){
           <span class="px-2 py-0.5 rounded-md bg-white border-2 border-black text-black text-xs font-black shrink-0">${s.tag}</span>
           <span class="font-black text-black text-sm truncate">${s.title}</span>
         </div>
-        <button onclick="copyPrompt(this, ${i})" class="shrink-0 px-3 py-1.5 rounded-md bg-black text-white text-xs font-black border-2 border-black nb-press">${tr('copy')}</button>
+        <button onclick="copyPrompt(this, ${i})" class="shrink-0 px-3.5 py-1.5 min-h-[44px] rounded-md bg-black text-white text-xs font-black border-2 border-black nb-press" aria-label="${tr('copy')}: ${escapeHtml(s.title)}">${tr('copy')}</button>
       </div>
-      <pre class="code-scroll overflow-x-auto text-xs sm:text-[13px] leading-relaxed text-black p-4 whitespace-pre-wrap bg-[#FBFBF2]">${escapeHtml(s.body)}</pre>
+      <pre id="promptBody${i}" class="prompt-body font-sans code-scroll overflow-x-auto text-sm sm:text-[15px] font-medium leading-relaxed text-black p-4 whitespace-pre-wrap bg-[#FBFBF2]">${escapeHtml(s.body)}</pre>
     </div>`).join('');
   $('counselGrid').innerHTML = D('COUNSEL').map(c => `
     <div class="nb rounded-lg p-5" style="background:${c.bg}">
@@ -896,7 +983,7 @@ function renderStaticSections(){
     <details class="bg-white nb rounded-lg overflow-hidden">
       <summary class="flex items-center gap-3 p-4">
         <span class="w-10 h-10 shrink-0 rounded-md border-[3px] border-black grid place-items-center font-black text-black text-xs text-center leading-none" style="background:${d.color}">${d.n}</span>
-        <span class="flex-1 min-w-0"><span class="font-black text-black">${d.title}</span><br><span class="text-xs font-bold text-black/55">${d.sub}</span></span>
+        <span class="flex-1 min-w-0"><span class="font-black text-black">${d.title}</span><br><span class="text-xs font-bold text-black/70">${d.sub}</span></span>
         <span class="acc-arrow text-black transition" aria-hidden="true">▾</span>
       </summary>
       <div class="px-4 pb-4 pl-[68px] text-sm">
@@ -919,7 +1006,7 @@ function renderStaticSections(){
     <div class="flex items-start gap-3 bg-[#FFFBEB] border-2 border-black rounded-md p-3">
       <div class="stop-badge shrink-0" aria-hidden="true">${s.k}</div>
       <div>
-        <p class="font-black text-black text-sm"><span class="text-[#E03131]">${s.word}</span> <span class="text-black/60">(${s.ko})</span></p>
+        <p class="font-black text-black text-sm"><span class="text-[#C92A2A]">${s.word}</span> <span class="text-black/70">(${s.ko})</span></p>
         <p class="text-sm font-semibold text-black/80 leading-relaxed mt-0.5">${s.desc}</p>
       </div>
     </div>`).join('');
@@ -943,8 +1030,8 @@ function renderSurvey(){
   const SCALE = D('SCALE'), Q = D('SURVEY_Q');
   $('surveyList').innerHTML = Q.map((q,i) => `
     <div class="bg-white nb rounded-lg p-4">
-      <p class="font-bold text-black mb-2.5 leading-relaxed"><span class="font-black">${i+1}.</span> ${q}</p>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <p id="sqT${i}" class="font-bold text-black mb-2.5 leading-relaxed"><span class="font-black">${i+1}.</span> ${q}</p>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-labelledby="sqT${i}">
         ${SCALE.map(s => `
           <label class="cursor-pointer">
             <input type="radio" name="sq${i}" value="${s.v}" class="sr-only peer" ${ans[i]===s.v?'checked':''} aria-label="${i+1}. ${s.l} (${s.v})">
@@ -967,7 +1054,7 @@ function renderResult(){
       <div class="bg-white nb rounded-lg p-6 text-center">
         <p class="text-3xl mb-2" aria-hidden="true">📝</p>
         <p class="font-black text-black">${tr('surveyLeftTitle')(Q.length - done)}</p>
-        <p class="text-sm font-semibold text-black/60 mt-1">${tr('surveyLeftBody')}</p>
+        <p class="text-sm font-semibold text-black/70 mt-1">${tr('surveyLeftBody')}</p>
       </div>`;
     return;
   }
@@ -976,21 +1063,21 @@ function renderResult(){
     <div class="nb-lg rounded-lg p-6 sm:p-7 fade-in" style="background:${b.color}">
       <p class="text-center text-sm font-black text-black/70">${tr('scoreLabel')}</p>
       <p class="text-center text-5xl font-black text-black my-1">${score}<span class="text-2xl">${tr('pts')}</span></p>
-      <p class="text-center text-xs font-bold text-black/60 mb-4">${tr('bandLine')(b.min,b.max)}</p>
+      <p class="text-center text-xs font-bold text-black/70 mb-4">${tr('bandLine')(b.min,b.max)}</p>
       <div class="bg-white border-[3px] border-black rounded-lg p-5 text-center">
         <p class="text-2xl mb-1" aria-hidden="true">${b.emoji}</p>
         <p class="font-black text-black text-lg mb-2">${b.title}</p>
         <p class="text-sm font-semibold text-black/80 leading-relaxed">${b.body}</p>
         ${b.help ? `<div class="mt-3 flex flex-wrap justify-center gap-2">
-          <a href="tel:109" class="bg-[#FFD93D] border-2 border-black rounded-md px-3 py-1.5 text-sm font-black">${tr('help109')}</a>
-          <a href="tel:1388" class="bg-[#FFD93D] border-2 border-black rounded-md px-3 py-1.5 text-sm font-black">${tr('help1388')}</a>
+          <a href="tel:109" class="bg-[#FFD93D] border-2 border-black rounded-md px-3 py-1.5 min-h-[44px] inline-flex items-center text-sm font-black">${tr('help109')}</a>
+          <a href="tel:1388" class="bg-[#FFD93D] border-2 border-black rounded-md px-3 py-1.5 min-h-[44px] inline-flex items-center text-sm font-black">${tr('help1388')}</a>
         </div>` : ''}
       </div>
       <div class="mt-4 flex flex-wrap justify-center gap-2">
-        <button onclick="copyResult(${score})" class="px-3.5 py-2 rounded-md bg-white border-[3px] border-black text-black text-sm font-black nb-press">${tr('saveResult')}</button>
-        <button onclick="shareResult(${score})" class="px-3.5 py-2 rounded-md bg-white border-[3px] border-black text-black text-sm font-black nb-press">${tr('shareResult')}</button>
+        <button onclick="copyResult(${score})" class="px-3.5 py-2 min-h-[44px] rounded-md bg-white border-[3px] border-black text-black text-sm font-black nb-press">${tr('saveResult')}</button>
+        <button onclick="shareResult(${score})" class="px-3.5 py-2 min-h-[44px] rounded-md bg-white border-[3px] border-black text-black text-sm font-black nb-press">${tr('shareResult')}</button>
       </div>
-      <p class="text-center text-xs font-bold text-black/55 mt-4">${tr('resultDisclaimer')}</p>
+      <p class="text-center text-xs font-bold text-black/70 mt-4">${tr('resultDisclaimer')}</p>
     </div>`;
 }
 function resultSummary(score){
@@ -998,7 +1085,7 @@ function resultSummary(score){
   const text = tr('resultCopyText')(score, b.title, b.body);
   return b.help ? text + '\n' + tr('help109') + '\n' + tr('help1388') : text;   /* 상담 권장 밴드면 상담전화도 함께 */
 }
-function copyResult(score){ navigator.clipboard.writeText(resultSummary(score)).then(()=>toast(tr('copiedGeneric'))).catch(()=>toast(tr('copyFail'))); }
+function copyResult(score){ copyText(resultSummary(score)).then(()=>toast(tr('copiedGeneric'))).catch(()=>toast(tr('copyFail'), 3200)); }
 function shareResult(score){
   const text = resultSummary(score);
   if(navigator.share){ navigator.share({ title:document.title, text, url:SHARE_URL }).catch(()=>{}); }
@@ -1024,7 +1111,7 @@ function renderPledge(){
     <li>
       <label class="flex items-start gap-2.5 cursor-pointer">
         <input type="checkbox" data-i="${i}" ${pledgeState.checks[i]?'checked':''} class="mt-0.5 w-5 h-5 accent-black shrink-0" aria-label="${i+1}. ${t.replace(/"/g,'&quot;')}">
-        <span class="text-black font-semibold ${pledgeState.checks[i]?'line-through text-black/40':''}">${t}</span>
+        <span class="pledge-text text-black font-semibold ${pledgeState.checks[i]?'line-through text-black/60':''}">${t}</span>
       </label>
       ${i===4 ? `<div class="ml-7 mt-2 flex items-center gap-2">
         <label for="useTime" class="text-xs font-black text-black/70">${lang==='en'?'Daily limit':'사용시간'}</label>
@@ -1041,11 +1128,15 @@ function renderPledge(){
    상호작용
 ============================================================ */
 function copyPrompt(btn, i){
-  navigator.clipboard.writeText(D('PROMPTS')[i].body).then(()=>{
+  copyText(D('PROMPTS')[i].body).then(()=>{
     const o = btn.textContent; btn.textContent = tr('copied');
     toast(tr('copiedToast'));
     setTimeout(()=> btn.textContent = o, 1400);
-  }).catch(()=> toast(tr('copyFail')));
+  }).catch(()=>{                                   /* 자동 복사가 안 되면 글을 선택해 두고 직접 복사하도록 안내 */
+    const pre = $('promptBody' + i);
+    if(pre) selectContents(pre);
+    toast(tr('copyManual'), 3600);
+  });
 }
 
 /* 자가진단 이벤트 */
@@ -1053,11 +1144,15 @@ $('surveyList').addEventListener('change', e => {
   if(e.target.name && e.target.name.startsWith('sq')){
     ans[+e.target.name.slice(2)] = +e.target.value;
     updateSurveyMeta(); renderResult();
+    if(ansCount() === D('SURVEY_Q').length){        /* 다 답했을 때만 화면낭독기에 결과를 알린다 */
+      const sc = totalScore();
+      $('surveyLive').textContent = tr('resultLive')(sc, bandFor(sc).title);
+    }
   }
 });
 $('resetSurvey').addEventListener('click', () => {
   if(ansCount() && !confirm(tr('confirmRetry'))) return;
-  ans = {}; lsDel(SURVEY_KEY);
+  ans = {}; lsDel(SURVEY_KEY); $('surveyLive').textContent = '';
   renderSurvey(); updateSurveyMeta(); renderResult();
   window.scrollTo({top:0, behavior:'smooth'});
 });
@@ -1065,7 +1160,7 @@ $('scrollResult').addEventListener('click', () => {
   const n = D('SURVEY_Q').length;
   let first = -1;
   for(let i = 0; i < n; i++) if(!(i in ans)){ first = i; break; }
-  if(first < 0){ $('resultBox').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+  if(first < 0){ $('resultBox').scrollIntoView({ behavior:'smooth', block:'center' }); $('resultBox').focus({ preventScroll:true }); return; }
   /* 미응답이 있으면 첫 미응답 문항으로 이동·포커스하고 잠깐 강조 */
   const radio = document.querySelector(`#surveyList input[name="sq${first}"]`);
   const card = radio.closest('.nb');
@@ -1082,8 +1177,8 @@ $('pledgeList').addEventListener('change', e => {
     const on = e.target.checked;
     pledgeState.checks[e.target.dataset.i] = on;
     savePledge();
-    const label = e.target.nextElementSibling;
-    label.classList.toggle('line-through', on); label.classList.toggle('text-black/40', on);
+    const text = e.target.closest('li').querySelector('.pledge-text');   /* 마크업 순서와 무관하게 해당 항목 문구를 찾는다 */
+    if(text){ text.classList.toggle('line-through', on); text.classList.toggle('text-black/60', on); }
     updatePledgeProgress();
   }
 });
@@ -1096,14 +1191,29 @@ $('resetPledge').addEventListener('click', () => {
 
 /* 공유 */
 $('qrBox').innerHTML = `<svg viewBox="0 0 41 41" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" aria-hidden="true" class="w-full h-full"><path d="M2 2h7v1h-7zM11 2h2v1h-2zM14 2h1v1h-1zM16 2h3v1h-3zM27 2h2v1h-2zM30 2h1v1h-1zM32 2h7v1h-7zM2 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM15 3h2v1h-2zM22 3h2v1h-2zM25 3h2v1h-2zM29 3h2v1h-2zM32 3h1v1h-1zM38 3h1v1h-1zM2 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM10 4h3v1h-3zM17 4h2v1h-2zM20 4h1v1h-1zM23 4h3v1h-3zM28 4h2v1h-2zM32 4h1v1h-1zM34 4h3v1h-3zM38 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h2v1h-2zM17 5h1v1h-1zM19 5h2v1h-2zM22 5h1v1h-1zM24 5h4v1h-4zM30 5h1v1h-1zM32 5h1v1h-1zM34 5h3v1h-3zM38 5h1v1h-1zM2 6h1v1h-1zM4 6h3v1h-3zM8 6h1v1h-1zM10 6h3v1h-3zM14 6h1v1h-1zM16 6h8v1h-8zM25 6h1v1h-1zM32 6h1v1h-1zM34 6h3v1h-3zM38 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h5v1h-5zM18 7h2v1h-2zM23 7h1v1h-1zM26 7h5v1h-5zM32 7h1v1h-1zM38 7h1v1h-1zM2 8h7v1h-7zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM30 8h1v1h-1zM32 8h7v1h-7zM10 9h4v1h-4zM15 9h1v1h-1zM17 9h9v1h-9zM2 10h1v1h-1zM4 10h5v1h-5zM12 10h2v1h-2zM17 10h2v1h-2zM21 10h1v1h-1zM23 10h1v1h-1zM25 10h1v1h-1zM27 10h2v1h-2zM32 10h5v1h-5zM4 11h1v1h-1zM6 11h2v1h-2zM9 11h1v1h-1zM11 11h2v1h-2zM14 11h4v1h-4zM19 11h2v1h-2zM22 11h1v1h-1zM24 11h1v1h-1zM26 11h2v1h-2zM30 11h1v1h-1zM33 11h1v1h-1zM37 11h1v1h-1zM3 12h1v1h-1zM5 12h1v1h-1zM7 12h4v1h-4zM12 12h1v1h-1zM14 12h1v1h-1zM17 12h2v1h-2zM21 12h1v1h-1zM24 12h1v1h-1zM27 12h3v1h-3zM31 12h4v1h-4zM37 12h2v1h-2zM3 13h3v1h-3zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM14 13h2v1h-2zM17 13h1v1h-1zM21 13h4v1h-4zM26 13h1v1h-1zM29 13h2v1h-2zM32 13h2v1h-2zM38 13h1v1h-1zM2 14h1v1h-1zM6 14h3v1h-3zM10 14h1v1h-1zM14 14h5v1h-5zM21 14h1v1h-1zM26 14h4v1h-4zM31 14h4v1h-4zM36 14h3v1h-3zM2 15h1v1h-1zM7 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM15 15h2v1h-2zM18 15h1v1h-1zM20 15h3v1h-3zM25 15h2v1h-2zM30 15h1v1h-1zM33 15h1v1h-1zM37 15h2v1h-2zM2 16h1v1h-1zM5 16h10v1h-10zM17 16h2v1h-2zM20 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM26 16h1v1h-1zM28 16h2v1h-2zM31 16h5v1h-5zM37 16h2v1h-2zM2 17h1v1h-1zM6 17h1v1h-1zM9 17h2v1h-2zM14 17h1v1h-1zM16 17h3v1h-3zM22 17h1v1h-1zM25 17h2v1h-2zM28 17h1v1h-1zM31 17h4v1h-4zM37 17h2v1h-2zM2 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM12 18h2v1h-2zM16 18h1v1h-1zM20 18h1v1h-1zM22 18h3v1h-3zM26 18h2v1h-2zM30 18h3v1h-3zM36 18h2v1h-2zM4 19h1v1h-1zM7 19h1v1h-1zM9 19h2v1h-2zM14 19h5v1h-5zM30 19h1v1h-1zM33 19h1v1h-1zM35 19h1v1h-1zM37 19h1v1h-1zM2 20h2v1h-2zM8 20h2v1h-2zM11 20h2v1h-2zM19 20h1v1h-1zM22 20h1v1h-1zM24 20h7v1h-7zM33 20h1v1h-1zM36 20h3v1h-3zM4 21h4v1h-4zM9 21h1v1h-1zM13 21h4v1h-4zM18 21h1v1h-1zM23 21h3v1h-3zM28 21h2v1h-2zM31 21h4v1h-4zM38 21h1v1h-1zM2 22h3v1h-3zM8 22h1v1h-1zM10 22h1v1h-1zM13 22h1v1h-1zM15 22h2v1h-2zM19 22h1v1h-1zM23 22h7v1h-7zM31 22h2v1h-2zM34 22h3v1h-3zM3 23h2v1h-2zM6 23h1v1h-1zM9 23h7v1h-7zM19 23h1v1h-1zM21 23h5v1h-5zM27 23h1v1h-1zM30 23h1v1h-1zM35 23h1v1h-1zM3 24h1v1h-1zM5 24h1v1h-1zM8 24h1v1h-1zM11 24h1v1h-1zM13 24h7v1h-7zM23 24h1v1h-1zM28 24h2v1h-2zM31 24h1v1h-1zM33 24h3v1h-3zM38 24h1v1h-1zM5 25h1v1h-1zM11 25h2v1h-2zM16 25h5v1h-5zM22 25h3v1h-3zM28 25h1v1h-1zM33 25h2v1h-2zM37 25h1v1h-1zM5 26h1v1h-1zM7 26h2v1h-2zM12 26h1v1h-1zM15 26h1v1h-1zM17 26h2v1h-2zM23 26h1v1h-1zM26 26h1v1h-1zM28 26h2v1h-2zM31 26h2v1h-2zM34 26h1v1h-1zM36 26h2v1h-2zM2 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM12 27h2v1h-2zM16 27h2v1h-2zM20 27h1v1h-1zM22 27h3v1h-3zM26 27h2v1h-2zM30 27h1v1h-1zM35 27h2v1h-2zM2 28h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM8 28h5v1h-5zM14 28h2v1h-2zM17 28h2v1h-2zM21 28h1v1h-1zM29 28h1v1h-1zM31 28h4v1h-4zM37 28h2v1h-2zM2 29h1v1h-1zM4 29h3v1h-3zM10 29h3v1h-3zM15 29h1v1h-1zM17 29h1v1h-1zM21 29h5v1h-5zM28 29h1v1h-1zM31 29h1v1h-1zM33 29h1v1h-1zM38 29h1v1h-1zM2 30h1v1h-1zM4 30h1v1h-1zM6 30h1v1h-1zM8 30h1v1h-1zM11 30h3v1h-3zM17 30h1v1h-1zM19 30h1v1h-1zM21 30h1v1h-1zM24 30h2v1h-2zM27 30h10v1h-10zM38 30h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM14 31h3v1h-3zM18 31h1v1h-1zM20 31h3v1h-3zM24 31h2v1h-2zM28 31h1v1h-1zM30 31h1v1h-1zM34 31h2v1h-2zM2 32h7v1h-7zM16 32h2v1h-2zM20 32h1v1h-1zM22 32h1v1h-1zM24 32h1v1h-1zM26 32h1v1h-1zM30 32h1v1h-1zM32 32h1v1h-1zM34 32h1v1h-1zM36 32h3v1h-3zM2 33h1v1h-1zM8 33h1v1h-1zM10 33h1v1h-1zM12 33h1v1h-1zM17 33h2v1h-2zM22 33h1v1h-1zM26 33h1v1h-1zM28 33h1v1h-1zM30 33h1v1h-1zM34 33h2v1h-2zM38 33h1v1h-1zM2 34h1v1h-1zM4 34h3v1h-3zM8 34h1v1h-1zM10 34h2v1h-2zM13 34h1v1h-1zM17 34h1v1h-1zM20 34h1v1h-1zM22 34h5v1h-5zM28 34h7v1h-7zM36 34h3v1h-3zM2 35h1v1h-1zM4 35h3v1h-3zM8 35h1v1h-1zM10 35h1v1h-1zM12 35h1v1h-1zM17 35h3v1h-3zM23 35h1v1h-1zM25 35h2v1h-2zM31 35h2v1h-2zM34 35h1v1h-1zM36 35h1v1h-1zM38 35h1v1h-1zM2 36h1v1h-1zM4 36h3v1h-3zM8 36h1v1h-1zM10 36h1v1h-1zM12 36h1v1h-1zM14 36h3v1h-3zM20 36h1v1h-1zM22 36h3v1h-3zM28 36h1v1h-1zM35 36h4v1h-4zM2 37h1v1h-1zM8 37h1v1h-1zM11 37h6v1h-6zM18 37h1v1h-1zM23 37h1v1h-1zM26 37h1v1h-1zM30 37h3v1h-3zM34 37h1v1h-1zM38 37h1v1h-1zM2 38h7v1h-7zM10 38h2v1h-2zM13 38h4v1h-4zM19 38h1v1h-1zM22 38h1v1h-1zM24 38h5v1h-5zM31 38h2v1h-2zM34 38h5v1h-5z" fill="#000"/></svg>`;
-$('copyLink').addEventListener('click', () => navigator.clipboard.writeText(SHARE_URL).then(()=>toast(tr('linkCopied'))).catch(()=>toast(tr('copyFail'))));
+$('copyLink').addEventListener('click', () => copyText(SHARE_URL).then(()=>toast(tr('linkCopied'))).catch(()=>{
+  const u = $('shareUrl');                         /* 자동 복사가 안 되면 주소 칸을 보여 주고 선택 */
+  u.value = SHARE_URL; u.classList.remove('hidden'); u.focus(); u.select();
+  toast(tr('linkManual'), 3600);
+}));
 
 /* ---- 다국어 / 글자크기 ---- */
-function applyFont(){ document.documentElement.style.fontSize = FONT_SIZES[fontIdx]; }
+function applyFont(){
+  document.documentElement.style.fontSize = FONT_SIZES[fontIdx];
+  $('fontDown').setAttribute('aria-disabled', String(fontIdx === 0));               /* 끝에 닿으면 흐리게 (포커스는 유지) */
+  $('fontUp').setAttribute('aria-disabled', String(fontIdx === FONT_SIZES.length - 1));
+}
+function ariaText(k){ return k.startsWith('nav.') ? (lang === 'en' ? EN_STR[k] : KO_CACHE[k]) : ARIA[lang][k]; }
 function applyLang(){
   document.documentElement.lang = lang;
+  document.title = tr('docTitle');
   $('langBtn').textContent = lang === 'ko' ? 'EN' : '한';
-  $('langBtn').setAttribute('aria-label', lang === 'ko' ? 'Switch to English' : '한국어로 전환');
+  $('langBtn').setAttribute('aria-label', ARIA[lang].lang);
+  $('fontDown').setAttribute('aria-label', ARIA[lang].fontDown);
+  $('fontUp').setAttribute('aria-label', ARIA[lang].fontUp);
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', ariaText(el.dataset.i18nAria)));
+  if($('toast').style.opacity !== '1') $('toast').textContent = ARIA[lang].toast;
+  setMenu(!$('mobileMenu').classList.contains('hidden'));                        /* 메뉴 버튼 이름도 언어에 맞게 */
 }
 function renderAll(){
   applyLang(); applyStatic();
@@ -1116,8 +1226,14 @@ $('langBtn').addEventListener('click', () => {
   lsSet('genai_lang', lang);
   renderAll();
 });
-$('fontUp').addEventListener('click', () => { fontIdx = Math.min(2, fontIdx+1); lsSet('genai_font', fontIdx); applyFont(); });
-$('fontDown').addEventListener('click', () => { fontIdx = Math.max(0, fontIdx-1); lsSet('genai_font', fontIdx); applyFont(); });
+$('fontUp').addEventListener('click', () => {
+  if(fontIdx >= FONT_SIZES.length - 1){ toast(tr('fontMax')); return; }
+  fontIdx++; lsSet('genai_font', fontIdx); applyFont();
+});
+$('fontDown').addEventListener('click', () => {
+  if(fontIdx <= 0){ toast(tr('fontMin')); return; }
+  fontIdx--; lsSet('genai_font', fontIdx); applyFont();
+});
 
 /* ---- 탭 전환 ---- */
 const TABS = ['home','understand','smart','right','check','action','pledge'];
@@ -1134,26 +1250,44 @@ function switchTab(name, focusHeading){
   document.querySelectorAll('.tab-btn, .mtab').forEach(b => {
     const on = b.dataset.tab === name;
     b.classList.toggle('active', on);
-    b.setAttribute('aria-current', on ? 'page' : 'false');
+    if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
-  $('mobileMenu').classList.add('hidden');
-  $('menuBtn').setAttribute('aria-expanded','false');
+  setMenu(false);
   window.scrollTo({ top:0, behavior:'smooth' });
   history.replaceState(null, '', '#' + name);
 }
-document.querySelectorAll('.tab-btn, .mtab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+/* 모바일 메뉴에서 고르면 메뉴가 닫히므로 새 패널 제목으로 포커스를 옮긴다 */
+document.querySelectorAll('.tab-btn, .mtab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab, b.classList.contains('mtab'))));
 document.addEventListener('click', e => {
   const go = e.target.closest('[data-goto]');
   if(go) switchTab(go.dataset.goto, true);
+  /* 메뉴 바깥을 누르면 닫기 */
+  if(!$('mobileMenu').classList.contains('hidden') && !e.target.closest('#mobileMenu, #menuBtn')) setMenu(false);
 });
 window.addEventListener('hashchange', () => {   /* 주소 해시(#check 등)를 바꾸면 탭도 따라간다 */
   const name = location.hash.replace('#','');
   if(TABS.includes(name)) switchTab(name, true);
 });
-$('menuBtn').addEventListener('click', () => {
-  const m = $('mobileMenu'); const open = m.classList.toggle('hidden');
-  $('menuBtn').setAttribute('aria-expanded', String(!open));
+function setMenu(open, focusBtn){
+  $('mobileMenu').classList.toggle('hidden', !open);
+  $('menuBtn').setAttribute('aria-expanded', String(open));
+  $('menuBtn').setAttribute('aria-label', ARIA[lang][open ? 'menuClose' : 'menuOpen']);
+  $('menuIco').textContent = open ? '✕' : '☰';
+  if(focusBtn) $('menuBtn').focus();
+}
+$('menuBtn').addEventListener('click', () => setMenu($('mobileMenu').classList.contains('hidden')));
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && !$('mobileMenu').classList.contains('hidden')) setMenu(false, true);
 });
+
+/* ---- 인쇄: 접힌 내용도 펼쳐서 인쇄하고, 끝나면 원래대로 ---- */
+let printOpened = [];
+window.addEventListener('beforeprint', () => {
+  printOpened = [...document.querySelectorAll('details:not([open])')];
+  printOpened.forEach(d => d.open = true);
+});
+window.addEventListener('afterprint', () => { printOpened.forEach(d => d.open = false); printOpened = []; });
+$('printPledge').addEventListener('click', () => window.print());
 
 /* ---- 초기화 ---- */
 applyFont();

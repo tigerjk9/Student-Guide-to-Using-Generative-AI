@@ -20,3 +20,4 @@
 | 2026-06-25 | GitHub Pages 배포 | (운영) | 저장소 public 전환 후 main/root Pages 활성화 |
 | 2026-06-25 | color-scheme 라이트 고정(모바일 자동 다크모드 차단) | index.html | PC/모바일 색상 불일치 수정 |
 | 2026-12-11 | 저장소 예외 처리·손상값 복구, escapeHtml 따옴표, 미응답 문항 이동, 다시하기·초기화 확인창, 상담전화 tel 링크, 약속 체크 포커스 유지, 탭 제목 포커스·hashchange, 토스트 aria-live | index.html | 기능 안정성·키보드 접근성 점검 |
+| 2026-12-19 | 모바일 헤더·메뉴·버튼 44px, 메뉴 Esc/바깥 탭 닫기·☰↔✕, 영어 모드 aria-label 전환, 결과 알림(live), 보조 문구·점수 대비 개선, 프롬프트 본문 글꼴, 복사 대체 경로·직접 복사 안내, 약속문 인쇄 활동지(@media print), 상단 메뉴 sticky 복구(overflow-x: clip) | index.html | 기능·디자인·UX 변신 점검 |
